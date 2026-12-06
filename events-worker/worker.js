@@ -39,6 +39,16 @@ const TEST_MAX_MS = 3 * 60 * MIN;  // legacy: a (pre-existing) TEST event left o
 const ALLOWED_ORIGINS = [/^https:\/\/krepchin\.github\.io$/, /^https?:\/\/(www\.)?albertaweatherradar\.(ca|com)$/, /^http:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/];
 
 const isWinter = c => !!c && !/^(bare|no report|closed)/i.test(String(c).trim());   // see README: Closed is excluded
+/* Open trigger only (Dec 6 2026): a new event opens when a CMA 517/518 segment is snow- or ice-covered.
+   Observed 511 strings: 'Cvd Snw', 'Cvd Ice', 'Ptly Cvd Snw', 'Ptly Cvd Ice'.
+   Also matches snow covered / snow-cover, snow packed, icy patches, drift.
+   Excludes Bare Dry/Wet, Wet, Slush/Slushy, No Report, Closed, and 'partly covered' with no snow/ice word.
+   Close logic and snapshots still use isWinter (any not-bare except Closed / No Report). */
+const isSnowOrIce = c => {
+  const s = String(c || '').trim();
+  if (!s || /^(bare|no report|closed)\b/i.test(s)) return false;
+  return /snow|snw|ice|icy|packed|drift/i.test(s);
+};
 const group = o => /emcon|mcon/i.test(o || '') ? 'emcon' : 'other';   // only 'emcon' is ever kept
 
 export default {
@@ -230,11 +240,13 @@ async function runCheck(env, opts = {}) {
       }
     }
   }
+  // Open reasons only (also used to close a leftover TEST event when a real event would start).
+  // Town snowfall, merely not-bare (wet/slush/etc.), and Emcon moving + snow-in-12h no longer open an event.
+  const cmaSnowIce = segs ? Object.entries(segs).filter(([, s]) => CMA517.includes(s.a) && isSnowOrIce(s.c)) : null;
+  const cma518SnowIce = segs ? Object.entries(segs).filter(([, s]) => CMA518.includes(s.a) && isSnowOrIce(s.c)) : null;
   const reasons = [];
-  if (snowNow && snowNow.length) reasons.push('Snowfall now (Open-Meteo or EC radar) at ' + snowNow.join(', '));
-  if (cmaNonBare && cmaNonBare.length) reasons.push(cmaNonBare.length + ' CMA 517 segment(s) not bare: ' + [...new Set(cmaNonBare.map(([, s]) => s.c))].join(', '));
-  if (cma518NonBare && cma518NonBare.length) reasons.push(cma518NonBare.length + ' CMA 518 segment(s) not bare: ' + [...new Set(cma518NonBare.map(([, s]) => s.c))].join(', '));
-  if (emconMoving && snowNext12h) reasons.push('Emcon truck(s) moving with snow in the next 12 h forecast');
+  if (cmaSnowIce && cmaSnowIce.length) reasons.push(cmaSnowIce.length + ' CMA 517 segment(s) snow/ice covered: ' + [...new Set(cmaSnowIce.map(([, s]) => s.c))].join(', '));
+  if (cma518SnowIce && cma518SnowIce.length) reasons.push(cma518SnowIce.length + ' CMA 518 segment(s) snow/ice covered: ' + [...new Set(cma518SnowIce.map(([, s]) => s.c))].join(', '));
 
   // ----- event lifecycle -----
   let ev = await db.prepare("SELECT * FROM events WHERE status = 'open' ORDER BY id DESC LIMIT 1").first();

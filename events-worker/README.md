@@ -23,12 +23,10 @@ not needed. It is also less reliable at 5-minute intervals and would add commits
 * **Armed and idle** until a trigger fires. Nothing is stored between events except a small
   `state` table: last check, latest road conditions and plow positions, which is needed to detect
   changes.
-* **Event opens** when any of these is true:
-  * Open-Meteo shows snowfall in the last 15 min at Three Hills, Drumheller or Stettler.
-  * Any CMA 517 segment (`AreaName` "CMA 517 - Three Hills / - Drumheller / - Stettler") is not
-    Bare or No Report.
-  * An Emcon truck (owner matches `/emcon|mcon/i`) moved more than 250 m with snow in the next
-    12 h forecast.
+* **Event opens** only when a monitored CMA 517 or CMA 518 road segment is snow- or ice-covered
+  (511 strings such as `Cvd Snw`, `Cvd Ice`, `Ptly Cvd Snw`, `Ptly Cvd Ice`, or wording like
+  snow covered, snow packed, or icy patches). Town snowfall, wet/slushy/not-bare-only segments,
+  and Emcon trucks moving with snow in the next 12 h no longer open an event (Dec 6, 2026).
 * **While open, every 5 min**: weather per town (15-min snowfall ×4 as cm/h, accumulation from
   hourly totals, temperature, wind, gusts, visibility), road-condition **transitions only**
   (every CMA 517 segment is recorded once at the start), and plow positions, owner and 511
@@ -88,7 +86,7 @@ Only if the whole feature is ever retired:
   the relay box are never stored. (Oct 11, 2026: 110 other-area transitions purged from event 2; backup in /workspace/plows-work/wr.)
 - **CMA 518** (Castor, Consort, Czar) is set up like CMA 517: weather points `ca`, `co`, `cz`; transitions carry a `cma518` flag
   (`ALTER TABLE transitions ADD COLUMN cma518 INTEGER NOT NULL DEFAULT 0`, already applied); snapshots carry `nbc518`;
-  a non-bare CMA 518 segment or snowfall at a CMA 518 town opens or continues an event, and closing needs both CMAs bare.
+  CMA 518 is recorded the same way as CMA 517; as of Dec 6, 2026 a new event opens only on a snow- or ice-covered segment in either CMA (not town snowfall or merely not-bare). Closing still needs both CMAs bare, plus no Emcon activity for 60 min and no snowfall for 2 h.
 - The relay's plow and road boxes now reach lon -109.9 (Saskatchewan border) so all 32 CMA 518 segments are included.
 - **Google Drive copy:** `/workspace/export-snow-events-to-drive.py` (on the agent box) saves every event as JSON, CSV and a
   Google Sheet to My Drive > Off-grid bus > Alberta Weather Demo > Snow Events. It is not part of this Worker; removing the
