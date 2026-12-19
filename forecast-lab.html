@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Forecast Lab (test) · Central Alberta</title>
+<meta name="theme-color" content="#05080f"><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png"><link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<style>
+:root{--bg:#05080f;--card:#0d1626;--line:#1d2b44;--text:#e6eef8;--mute:#8aa0bd;--cyan:#14e0c0;--hi:#ff6b6b;--med:#ffb84d;--lo:#7fd1ff;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 var(--font);-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;background:#7cc4ff;z-index:9999;pointer-events:none}
+header{position:sticky;top:0;z-index:5;background:rgba(5,8,15,.95);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header a{color:#fff;background:#16233a;border:2px solid var(--cyan);border-radius:10px;padding:0 12px;text-decoration:none;font:700 .9rem var(--font);min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+h1{font-size:1.15rem;margin:0;flex:1}
+.pill{display:inline-block;margin-left:.4rem;padding:1px 6px;border-radius:999px;border:1px solid #ffb84d;color:#ffb84d;font:700 9px/1.5 system-ui,sans-serif;letter-spacing:.06em;vertical-align:middle;white-space:nowrap}
+main{max-width:980px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+.lab{background:#2a2110;border:1px solid #6b5320;color:#ffd98a;border-radius:12px;padding:8px 10px;font-size:.82rem;margin:0 0 10px}
+.upd{font:.72rem var(--mono);color:var(--mute);margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.upd button{background:#13243b;border:2px solid var(--cyan);color:#fff;border-radius:10px;padding:8px 14px;font:700 .9rem var(--font);min-height:44px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{flex:1;min-width:0;min-height:48px;padding:6px 8px;border-radius:10px;border:2px solid #4a6488;background:#16233a;color:#fff;font:700 .95rem var(--font)}
+.tabs button[aria-selected=true]{border-color:var(--cyan);background:var(--cyan);color:#04121a}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h2{font-size:1rem;margin:0 0 8px}.card h3{font-size:.85rem;margin:12px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.conf{display:inline-block;padding:2px 8px;border-radius:999px;font:700 .7rem var(--mono);text-transform:uppercase}
+.conf.high{background:#123d2c;color:#5ff0a8}.conf.medium{background:#3d2e10;color:var(--med)}.conf.low{background:#3a1818;color:#ff9a9a}
+ul.sig{margin:0;padding-left:18px}ul.sig li{margin:0 0 8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:.82rem}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600;font-size:.72rem}
+td.n,th.n{text-align:right;white-space:nowrap;font-family:var(--mono)}
+tr.cons td{border-top:2px solid #4a6488;font-weight:700}
+.na{color:var(--mute);font-style:italic}
+.src{color:var(--mute);font:.68rem var(--mono)}
+.note{font-size:.78rem;color:var(--mute)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:.85rem}.kv b{font-family:var(--mono);font-weight:600}
+.enso{border-color:#6b5320}
+.err{color:#ff9a9a}
+a{color:var(--lo)}
+.near{color:var(--cyan);font-weight:700}
+.bar{height:8px;border-radius:4px;background:#16233a;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--cyan)}
+</style>
+</head><body>
+<header><a href="./">‹ Back to radar</a><h1>Forecast Lab <span class="pill">TEST PAGE</span></h1></header>
+<main>
+<p class="lab"><b>Test lab page.</b> Experimental comparison of several forecast models, ensembles, live stations and season history. It is not an official forecast. For warnings, check <a href="https://weather.gc.ca/" target="_blank" rel="noopener">Environment Canada</a>.</p>
+<div class="tabs" role="tablist" id="towns"></div>
+<p class="upd"><span id="upd">Loading…</span><button id="refresh" type="button">Refresh</button></p>
+
+<section class="card" id="sec-summary"><h2>What the signals say</h2><div id="summary"><p class="note">Loading live data…</p></div></section>
+
+<section class="card" id="sec-models"><h2>Multi-model consensus &amp; spread</h2><div id="models"><p class="note">Loading…</p></div>
+<p class="note">Models: Canadian GEM, Canadian HRDPS (high-resolution, about 48 h only), European ECMWF, US GFS, German ICON, via Open-Meteo. Snowfall is the total over the window; min/max are air temperatures; gust is the peak 10 m gust. Consensus = average of the models with full coverage of the window; spread = highest minus lowest model. Windows start at the current hour (Alberta time).</p></section>
+
+<section class="card" id="sec-ens"><h2>Ensemble snowfall probabilities</h2><div id="ens"><p class="note">Loading…</p></div>
+<p class="note">Open-Meteo Ensemble API: ECMWF ENS, GFS ensemble (GEFS), GEM global ensemble and ICON EPS. Each ensemble member is one plausible forecast; the percentages are the share of all members reaching each snowfall amount. Percentiles: 10th = low end, 50th = median, 90th = high end.</p></section>
+
+<section class="card" id="sec-stn"><h2>Live local ground stations</h2><div id="stn"><p class="note">Loading…</p></div>
+<p class="note">Environment and Climate Change Canada real-time observations (SWOB). Climate stations report every minute; airport stations (Red Deer Regional) report hourly. Peak wind = the station’s highest wind in the past hour (a gust where the station reports gusts), where available. Wind in km/h.</p></section>
+
+<section class="card" id="sec-season"><h2>Season tracker &amp; El Niño climate context</h2><div id="season"><p class="note">Loading…</p></div>
+<h3>Seasonal model outlook (Open-Meteo Seasonal, ECMWF SEAS5)</h3><div id="seasfc"><p class="note">Loading…</p></div>
+<h3>El Niño / La Niña status (NOAA Climate Prediction Center)</h3>
+<div class="kv enso">
+<span>Ocean Niño Index</span><b>Sep–Nov 2026: +2.73 °C</b>
+<span>Status</span><b>El Niño Advisory (issued Dec 10, 2026)</b>
+</div>
+<p class="note">NOAA CPC (Dec 10, 2026): “A strong-to-very strong El Niño is likely through January-March 2027 (remaining greater than an 81% chance), before weakening through the Northern Hemisphere spring.” These are the published NOAA values as of Dec 10, 2026, not a live fetch. Sources: <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt" target="_blank" rel="noopener">NOAA CPC ONI table</a> · <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" target="_blank" rel="noopener">NOAA CPC ENSO discussion</a>.</p>
+<p class="note"><b>What a strong El Niño usually means here:</b> strong El Niño winters in western Canada are often milder than average and can be drier, but this is only a tendency. Individual snowstorms and cold snaps still happen, so short-range forecasts and live stations matter more for any given storm.</p>
+</section>
+
+<section class="card"><h2>Sources</h2>
+<p class="src">Forecasts, ensembles, history and seasonal outlook: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), model output for each town’s grid point. Live stations: <a href="https://api.weather.gc.ca/" target="_blank" rel="noopener">Environment and Climate Change Canada MSC GeoMet</a>. ENSO: NOAA Climate Prediction Center. History is Open-Meteo reanalysis (model-based), not station measurements. If a source fails to load, the page says so instead of showing a number.</p>
+<p class="note"><a href="./">‹ Back to the main radar</a></p></section>
+</main>
+<script>
+(function(){
+'use strict';
+const TOWNS=[
+ {id:'th',name:'Three Hills',lat:51.70722,lon:-113.26472,near:'3025484'},
+ {id:'dr',name:'Drumheller',lat:51.46444,lon:-112.71889,near:'30221LG'},
+ {id:'st',name:'Stettler',lat:52.32389,lon:-112.70444,near:'3023722'}];
+const MODELS=[
+ {id:'gem_seamless',name:'GEM',who:'Canada'},
+ {id:'gem_hrdps_continental',name:'HRDPS',who:'Canada hi-res'},
+ {id:'ecmwf_ifs025',name:'ECMWF',who:'Europe'},
+ {id:'gfs_seamless',name:'GFS',who:'US'},
+ {id:'icon_seamless',name:'ICON',who:'Germany'}];
+const ENS=[
+ {id:'ecmwf_ifs025_ensemble',name:'ECMWF ENS'},
+ {id:'ncep_gefs025',name:'GFS GEFS'},
+ {id:'gem_global_ensemble',name:'GEM ensemble'},
+ {id:'icon_global_eps',name:'ICON EPS'}];
+const STATIONS=[
+ {id:'30221LG',name:'Drumheller East'},
+ {id:'3011887',name:'Coronation'},
+ {id:'3023722',name:'Lacombe CDA 2'},
+ {id:'3025484',name:'Red Deer Regional'},
+ {id:'3031094',name:"Calgary Int'l"}];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum=x=>typeof x==='number'&&isFinite(x);
+const f1=x=>isNum(x)?(Math.abs(x)<0.05?'0.0':x.toFixed(1)):'—';
+const f0=x=>isNum(x)?Math.round(x).toString():'—';
+const pct=x=>isNum(x)?Math.round(x)+'%':'—';
+function fmtLocal(iso){ // ISO UTC -> Alberta time label
+ if(!iso) return '—';
+ const d=new Date(iso.endsWith('Z')||/[+-]\d\d:\d\d$/.test(iso)?iso:iso+'Z');
+ if(isNaN(d)) return esc(iso);
+ return d.toLocaleString('en-CA',{timeZone:'America/Edmonton',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' MT';
+}
+function fmtHour(t){ // "2026-12-18T19:00" local
+ const d=new Date(t+':00Z'); if(isNaN(d)) return t;
+ return d.toLocaleString('en-CA',{timeZone:'UTC',weekday:'short',hour:'numeric'});
+}
+function edmontonToday(){
+ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Edmonton',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const g=t=>p.find(x=>x.type===t).value; return g('year')+'-'+g('month')+'-'+g('day');
+}
+function addDays(ymd,n){const d=new Date(ymd+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10);}
+function km(a,b,c,d){const R=6371,r=x=>x*Math.PI/180;const dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));}
+async function J(u){
+ const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),45000);
+ try{ const r=await fetch(u,{signal:ctl.signal,cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json(); if(j&&j.error) throw new Error(j.reason||'API error'); return j; }
+ finally{ clearTimeout(t); }
+}
+function sum(a){let s=0;for(const x of a){if(!isNum(x))return null;s+=x;}return a.length?s:null;}
+function minv(a){const v=a.filter(isNum);return v.length&&v.length===a.length?Math.min(...v):null;}
+function maxv(a){const v=a.filter(isNum);return v.length&&v.length===a.length?Math.max(...v):null;}
+function pctl(sorted,p){ if(!sorted.length) return null; const i=(sorted.length-1)*p, lo=Math.floor(i), hi=Math.ceil(i); return sorted[lo]+(sorted[hi]-sorted[lo])*(i-lo); }
+function startIdx(times,cur){ const c=cur.slice(0,13)+':00'; let i=times.indexOf(c); if(i<0){ i=times.findIndex(t=>t>=c); } return i<0?0:i; }
+
+let town=TOWNS[0];
+try{ const q=new URLSearchParams(location.search).get('town'); const t=TOWNS.find(x=>x.id===q); if(t) town=t; }catch(e){}
+const state={};
+
+function renderTabs(){
+ $('#towns').innerHTML=TOWNS.map(t=>'<button type="button" role="tab" data-id="'+t.id+'" aria-selected="'+(t.id===town.id)+'">'+t.name+'</button>').join('');
+}
+$('#towns').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; const t=TOWNS.find(x=>x.id===b.dataset.id); if(!t||t===town) return; town=t; try{history.replaceState(null,'','?town='+t.id);}catch(_){} renderTabs(); renderAll();});
+$('#refresh').addEventListener('click',()=>loadAll());
+
+/* ---------- URLs ---------- */
+function urlModels(t){return 'https://api.open-meteo.com/v1/forecast?latitude='+t.lat+'&longitude='+t.lon+'&hourly=snowfall,temperature_2m,wind_gusts_10m&current=temperature_2m,wind_speed_10m&models='+MODELS.map(m=>m.id).join(',')+'&forecast_days=8&timezone=America%2FEdmonton';}
+function urlEns(t){return 'https://ensemble-api.open-meteo.com/v1/ensemble?latitude='+t.lat+'&longitude='+t.lon+'&hourly=snowfall&models=ecmwf_ifs025,gfs025,gem_global,icon_global&forecast_days=8&timezone=America%2FEdmonton';}
+function urlStation(id){const now=Date.now(); const S=new Date(now-3*3600e3).toISOString().slice(0,19)+'Z'; const E=new Date(now+3600e3).toISOString().slice(0,19)+'Z';
+ return 'https://api.weather.gc.ca/collections/swob-realtime/items?f=json&limit=1000&msc_id-value='+id+'&datetime='+S+'/'+E;}
+function seasonPeriods(){
+ const today=edmontonToday(); const y=+today.slice(0,4); const md=today.slice(5);
+ const out=[];
+ if(md>='11-01'){ out.push({key:'this',label:'This winter',start:y+'-11-01',end:today}); for(let k=y-1;k>=y-11;k--) out.push({key:String(k),start:k+'-11-01',end:k+'-'+md}); }
+ else { out.push({key:'this',label:'This winter',start:(y-1)+'-11-01',end:today}); for(let k=y-2;k>=y-12;k--) out.push({key:String(k),start:k+'-11-01',end:(k+1)+'-'+md}); }
+ return out;
+}
+function urlArchive(t){const ps=seasonPeriods(); const n=ps.length;
+ return 'https://archive-api.open-meteo.com/v1/archive?latitude='+Array(n).fill(t.lat).join(',')+'&longitude='+Array(n).fill(t.lon).join(',')+'&start_date='+ps.map(p=>p.start).join(',')+'&end_date='+ps.map(p=>p.end).join(',')+'&daily=snowfall_sum,temperature_2m_mean&timezone=America%2FEdmonton';}
+function urlSeasonal(t){return 'https://seasonal-api.open-meteo.com/v1/seasonal?latitude='+t.lat+'&longitude='+t.lon+'&monthly=temperature_2m_mean,temperature_2m_anomaly,snowfall_water_equivalent_mean&forecast_days=150';}
+
+/* ---------- processing ---------- */
+function procModels(j){
+ const h=j.hourly, times=h.time, s=startIdx(times,j.current.time);
+ const wins=[{key:'h48',label:'Next 48 h',n:48},{key:'d7',label:'Next 7 days',n:168}];
+ const out={current:j.current,wins:{}};
+ for(const w of wins){
+  const rows=MODELS.map(m=>{
+   const sn=(h['snowfall_'+m.id]||[]).slice(s,s+w.n), tp=(h['temperature_2m_'+m.id]||[]).slice(s,s+w.n), gu=(h['wind_gusts_10m_'+m.id]||[]).slice(s,s+w.n);
+   const full=sn.length===w.n;
+   const avail=sn.filter(isNum).length;
+   return {id:m.id,name:m.name,who:m.who,hours:avail,of:w.n,snow:full?sum(sn):null,partialSnow:avail?sn.filter(isNum).reduce((a,b)=>a+b,0):null,
+     tmin:full?minv(tp):null,tmax:full?maxv(tp):null,gust:full?maxv(gu):null,complete:full&&sum(sn)!==null};
+  });
+  const ok=rows.filter(r=>r.complete);
+  const snows=ok.map(r=>r.snow);
+  const cons=ok.length?{n:ok.length,snow:snows.reduce((a,b)=>a+b,0)/ok.length,spread:Math.max(...snows)-Math.min(...snows),lo:Math.min(...snows),hi:Math.max(...snows),
+    tmin:(()=>{const v=ok.map(r=>r.tmin).filter(isNum);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;})(),
+    tmax:(()=>{const v=ok.map(r=>r.tmax).filter(isNum);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;})(),
+    gust:(()=>{const v=ok.map(r=>r.gust).filter(isNum);return v.length?Math.max(...v):null;})()}:null;
+  out.wins[w.key]={label:w.label,from:times[s],to:times[Math.min(times.length-1,s+w.n-1)],rows,cons};
+ }
+ return out;
+}
+function procEns(j){
+ const h=j.hourly, times=h.time;
+ // ensemble has no current block; use Alberta local time now
+ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Edmonton',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const g=t=>p.find(x=>x.type===t).value; const cur=g('year')+'-'+g('month')+'-'+g('day')+'T'+g('hour')+':00';
+ const s=startIdx(times,cur);
+ const memberKeys=Object.keys(h).filter(k=>k!=='time');
+ const wins=[{key:'h48',label:'Next 48 h',n:48},{key:'h72',label:'Next 72 h',n:72},{key:'d7',label:'Next 7 days',n:168}];
+ const out={wins:{},byModel:{}};
+ for(const w of wins){
+  const totals=[]; const by={};
+  for(const k of memberKeys){
+   const v=h[k].slice(s,s+w.n); if(v.length<w.n) continue; const t=sum(v); if(t===null) continue;
+   totals.push(t);
+   const sys=ENS.find(e=>k.endsWith(e.id)); const nm=sys?sys.name:'other'; (by[nm]=by[nm]||[]).push(t);
+  }
+  totals.sort((a,b)=>a-b);
+  const share=th=>totals.length?totals.filter(x=>x>=th).length/totals.length*100:null;
+  out.wins[w.key]={label:w.label,n:totals.length,p10:pctl(totals,.1),p50:pctl(totals,.5),p90:pctl(totals,.9),ge1:share(1),ge5:share(5),ge10:share(10),
+   byModel:Object.entries(by).map(([nm,a])=>({name:nm,n:a.length,ge1:a.filter(x=>x>=1).length/a.length*100,p50:pctl(a.slice().sort((x,y)=>x-y),.5)}))};
+ }
+ return out;
+}
+function procStation(st,j){
+ const fs=(j.features||[]).map(f=>f.properties).filter(p=>p&&p['date_tm-value']).sort((a,b)=>a['date_tm-value'].localeCompare(b['date_tm-value']));
+ if(!fs.length) return {id:st.id,name:st.name,missing:true};
+ const last=fs[fs.length-1];
+ const pick=(keys)=>{ for(let i=fs.length-1;i>=0;i--){ for(const k of keys){ if(isNum(fs[i][k])) return fs[i][k]; } } return null; };
+ const withT=[...fs].reverse().find(p=>isNum(p.air_temp))||last;
+ const g=fs.map(f=>f.geometry).find(Boolean);
+ const coords=(j.features.find(f=>f.geometry&&f.geometry.coordinates)||{}).geometry;
+ return {id:st.id,name:st.name,apiName:last['stn_nam-value'],time:withT['date_tm-value'],temp:isNum(withT.air_temp)?withT.air_temp:null,
+  wind:pick(['avg_wnd_spd_10m_pst10mts','avg_wnd_spd_10m_pst2mts','avg_wnd_spd_10m_pst1mt']),
+  dir:pick(['avg_wnd_dir_10m_pst10mts','avg_wnd_dir_10m_pst2mts','avg_wnd_dir_10m_pst1mt']),
+  gust:pick(['max_wnd_gst_spd_10m_pst10mts','max_wnd_spd_10m_pst1hr']),
+  lat:coords?coords.coordinates[1]:null,lon:coords?coords.coordinates[0]:null,count:fs.length};
+}
+function procArchive(j){
+ const arr=Array.isArray(j)?j:[j]; const ps=seasonPeriods();
+ if(arr.length!==ps.length) throw new Error('unexpected archive response');
+ const rows=ps.map((p,i)=>{ const d=arr[i].daily||{}; const sn=d.snowfall_sum||[], tm=d.temperature_2m_mean||[];
+  const snOk=sn.filter(isNum), tmOk=tm.filter(isNum);
+  return {key:p.key,start:p.start,end:p.end,days:sn.length,missing:sn.length-snOk.length,
+   snow:snOk.length&&snOk.length===sn.length?snOk.reduce((a,b)=>a+b,0):null,
+   tmean:tmOk.length&&tmOk.length===tm.length?tmOk.reduce((a,b)=>a+b,0)/tmOk.length:null}; });
+ const cur=rows.find(r=>r.key==='this');
+ const baseYears=ps.filter(p=>p.key!=='this').map(p=>p.key).slice(0,10);
+ const base=rows.filter(r=>baseYears.includes(r.key));
+ const avg=(a)=>{const v=a.filter(isNum);return v.length===a.length&&v.length?v.reduce((x,y)=>x+y,0)/v.length:null;};
+ const baseSnow=avg(base.map(r=>r.snow)), baseT=avg(base.map(r=>r.tmean));
+ const y0=+baseYears[baseYears.length-1], y1=+baseYears[0];
+ const enso=rows.filter(r=>r.key==='2015'||r.key==='2023');
+ return {rows,cur,base,baseSnow,baseT,baseLabel:y0+'–'+y1,enso,ensoSnow:avg(enso.map(r=>r.snow)),ensoT:avg(enso.map(r=>r.tmean))};
+}
+
+/* ---------- rendering ---------- */
+function renderModels(){
+ const el=$('#models'); const m=state.models&&state.models[town.id];
+ if(!m){ el.innerHTML='<p class="note">Loading…</p>'; return; }
+ if(m.error){ el.innerHTML='<p class="err">Multi-model forecast unavailable ('+esc(m.error)+').</p>'; return; }
+ let out='';
+ for(const key of ['h48','d7']){
+  const w=m.data.wins[key];
+  out+='<h3>'+w.label+' <span class="src">'+esc(fmtHour(w.from))+' → '+esc(fmtHour(w.to))+'</span></h3><div class="scroll"><table><thead><tr><th>Model</th><th class="n">Snow (cm)</th><th class="n">Min °C</th><th class="n">Max °C</th><th class="n">Peak gust km/h</th></tr></thead><tbody>';
+  for(const r of w.rows){
+   if(r.complete) out+='<tr><td>'+r.name+' <span class="src">'+r.who+'</span></td><td class="n">'+f1(r.snow)+'</td><td class="n">'+f1(r.tmin)+'</td><td class="n">'+f1(r.tmax)+'</td><td class="n">'+f0(r.gust)+'</td></tr>';
+   else out+='<tr><td>'+r.name+' <span class="src">'+r.who+'</span></td><td class="n na" colspan="4">'+(r.hours?'covers only '+r.hours+' of '+r.of+' h'+(isNum(r.partialSnow)?' ('+f1(r.partialSnow)+' cm in those hours)':''):'not available')+'</td></tr>';
+  }
+  if(w.cons) out+='<tr class="cons"><td>Consensus ('+w.cons.n+' models)</td><td class="n">'+f1(w.cons.snow)+'</td><td class="n">'+f1(w.cons.tmin)+'</td><td class="n">'+f1(w.cons.tmax)+'</td><td class="n">'+f0(w.cons.gust)+'</td></tr>'+
+   '<tr><td>Spread (high − low)</td><td class="n">'+f1(w.cons.spread)+'</td><td class="n" colspan="3">snow range '+f1(w.cons.lo)+' – '+f1(w.cons.hi)+' cm</td></tr>';
+  out+='</tbody></table></div>';
+ }
+ el.innerHTML=out;
+}
+function renderEns(){
+ const el=$('#ens'); const m=state.ens&&state.ens[town.id];
+ if(!m){ el.innerHTML='<p class="note">Loading…</p>'; return; }
+ if(m.error){ el.innerHTML='<p class="err">Ensemble data unavailable ('+esc(m.error)+').</p>'; return; }
+ let out='<div class="scroll"><table><thead><tr><th>Window</th><th class="n">Members</th><th class="n">10th cm</th><th class="n">Median cm</th><th class="n">90th cm</th><th class="n">≥1 cm</th><th class="n">≥5 cm</th><th class="n">≥10 cm</th></tr></thead><tbody>';
+ for(const key of ['h48','h72','d7']){ const w=m.data.wins[key];
+  out+='<tr><td>'+w.label+'</td><td class="n">'+w.n+'</td><td class="n">'+f1(w.p10)+'</td><td class="n">'+f1(w.p50)+'</td><td class="n">'+f1(w.p90)+'</td><td class="n">'+pct(w.ge1)+'</td><td class="n">'+pct(w.ge5)+'</td><td class="n">'+pct(w.ge10)+'</td></tr>'; }
+ out+='</tbody></table></div><h3>By ensemble system · next 72 h</h3><div class="scroll"><table><thead><tr><th>System</th><th class="n">Members</th><th class="n">Median cm</th><th class="n">≥1 cm</th></tr></thead><tbody>';
+ for(const b of m.data.wins.h72.byModel) out+='<tr><td>'+esc(b.name)+'</td><td class="n">'+b.n+'</td><td class="n">'+f1(b.p50)+'</td><td class="n">'+pct(b.ge1)+'</td></tr>';
+ out+='</tbody></table></div>';
+ el.innerHTML=out;
+}
+function compass(d){ if(!isNum(d)) return ''; const c=['N','NE','E','SE','S','SW','W','NW']; return c[Math.round(d/45)%8]+' '; }
+function nearestId(){
+ const S=state.stn||{}; let best=null, bd=Infinity;
+ for(const st of STATIONS){ const s=S[st.id]; if(s&&isNum(s.lat)&&isNum(s.lon)){ const d=km(town.lat,town.lon,s.lat,s.lon); if(d<bd){bd=d;best=st.id;} } }
+ return best||town.near;
+}
+function renderStn(){
+ const el=$('#stn'); const S=state.stn;
+ if(!S){ el.innerHTML='<p class="note">Loading…</p>'; return; }
+ let out='<div class="scroll"><table><thead><tr><th>Station</th><th class="n">Temp °C</th><th class="n">Wind km/h</th><th class="n">Peak wind km/h</th><th>Observed</th></tr></thead><tbody>';
+ for(const st of STATIONS){
+  const s=S[st.id]; const near=nearestId()===st.id;
+  const label=esc(st.name)+(near?' <span class="near">· nearest to '+esc(town.name)+'</span>':'');
+  if(!s||s.error) out+='<tr><td>'+label+'</td><td class="na" colspan="4">unavailable'+(s&&s.error?' ('+esc(s.error)+')':'')+'</td></tr>';
+  else if(s.missing) out+='<tr><td>'+label+'</td><td class="na" colspan="4">no reports in the last 3 hours</td></tr>';
+  else { const dist=isNum(s.lat)?Math.round(km(town.lat,town.lon,s.lat,s.lon))+' km':'';
+   out+='<tr><td>'+label+(dist?' <span class="src">'+dist+'</span>':'')+'</td><td class="n">'+f1(s.temp)+'</td><td class="n">'+compass(s.dir)+f0(s.wind)+'</td><td class="n">'+f0(s.gust)+'</td><td class="src">'+esc(fmtLocal(s.time))+'</td></tr>'; }
+ }
+ out+='</tbody></table></div>';
+ const m=state.models&&state.models[town.id];
+ if(m&&!m.error&&m.data.current) out+='<p class="note">Open-Meteo current model estimate for '+esc(town.name)+': '+f1(m.data.current.temperature_2m)+' °C at '+esc(m.data.current.time.replace('T',' '))+' MT.</p>';
+ el.innerHTML=out;
+}
+function seasonWord(y){ const n=+y; return n+'–'+String(n+1).slice(2); }
+function renderSeason(){
+ const el=$('#season'); const m=state.arch&&state.arch[town.id];
+ if(!m){ el.innerHTML='<p class="note">Loading…</p>'; }
+ else if(m.error){ el.innerHTML='<p class="err">Season history unavailable ('+esc(m.error)+').</p>'; }
+ else{
+  const a=m.data, c=a.cur;
+  let out='<p class="note">Snowfall and mean temperature from Nov 1 to '+esc(c.end)+' (same dates each winter), '+esc(town.name)+' grid point, Open-Meteo historical archive.</p>';
+  out+='<div class="scroll"><table><thead><tr><th>Period</th><th class="n">Snowfall cm</th><th class="n">Mean temp °C</th></tr></thead><tbody>';
+  out+='<tr class="cons"><td>This winter ('+esc(c.start)+' → '+esc(c.end)+')</td><td class="n">'+f1(c.snow)+'</td><td class="n">'+f1(c.tmean)+'</td></tr>';
+  out+='<tr><td>'+a.base.length+'-winter average (winters starting '+esc(a.baseLabel)+')</td><td class="n">'+f1(a.baseSnow)+'</td><td class="n">'+f1(a.baseT)+'</td></tr>';
+  for(const r of a.enso) out+='<tr><td>Strong El Niño winter '+seasonWord(r.key)+'</td><td class="n">'+f1(r.snow)+'</td><td class="n">'+f1(r.tmean)+'</td></tr>';
+  out+='</tbody></table></div>';
+  out+='<details style="margin-top:8px"><summary class="note">Show each winter in the average</summary><div class="scroll"><table><tbody>';
+  for(const r of a.base) out+='<tr><td>'+seasonWord(r.key)+'</td><td class="n">'+f1(r.snow)+' cm</td><td class="n">'+f1(r.tmean)+' °C</td></tr>';
+  out+='</tbody></table></div></details>';
+  el.innerHTML=out;
+ }
+ const se=$('#seasfc'); const s=state.seas&&state.seas[town.id];
+ if(!s){ se.innerHTML='<p class="note">Loading…</p>'; return; }
+ if(s.error){ se.innerHTML='<p class="err">Seasonal outlook unavailable ('+esc(s.error)+').</p>'; return; }
+ const mo=s.data.monthly||{}; let out='<div class="scroll"><table><thead><tr><th>Month</th><th class="n">Mean temp °C</th><th class="n">Anomaly °C</th><th class="n">Snow water eq. mm</th></tr></thead><tbody>';
+ (mo.time||[]).forEach((t,i)=>{ if(!/^20\d\d-(12|01|02|03)/.test(t)) return;
+  const d=new Date(t+'T00:00:00Z'); const lab=d.toLocaleString('en-CA',{timeZone:'UTC',month:'short',year:'numeric'});
+  const an=mo.temperature_2m_anomaly?mo.temperature_2m_anomaly[i]:null;
+  out+='<tr><td>'+lab+'</td><td class="n">'+f1(mo.temperature_2m_mean?mo.temperature_2m_mean[i]:null)+'</td><td class="n">'+(isNum(an)?(an>0?'+':'')+an.toFixed(1):'—')+'</td><td class="n">'+f1(mo.snowfall_water_equivalent_mean?mo.snowfall_water_equivalent_mean[i]:null)+'</td></tr>'; });
+ out+='</tbody></table></div><p class="note">Ensemble-mean seasonal model output. Anomaly = difference from the model’s own climate average. Snow water equivalent is melted-snow water, not snow depth. Treat as a rough guide only; seasonal models have low skill for single months.</p>';
+ se.innerHTML=out.replace('rough guide','rough guide');
+}
+function confLevel(cons){
+ if(!cons||cons.n<3) return null;
+ const sp=cons.spread, c=cons.snow;
+ if(sp<=2||sp<=0.3*c) return 'high';
+ if(sp<=5||sp<=0.6*c) return 'medium';
+ return 'low';
+}
+function renderSummary(){
+ const el=$('#summary'); const items=[];
+ const m=state.models&&state.models[town.id];
+ // 1. model agreement
+ if(!m) items.push('Model agreement: loading…');
+ else if(m.error) items.push('Model agreement: multi-model forecast unavailable.');
+ else for(const key of ['h48','d7']){ const w=m.data.wins[key]; const lv=confLevel(w.cons);
+  if(!w.cons) { items.push('<b>'+w.label+':</b> not enough models returned full data.'); continue; }
+  const lab={high:'High',medium:'Moderate',low:'Low'}[lv]||'—';
+  const cls=lv||'';
+  const snowTxt=w.cons.hi<0.5?'little or no snow (all models under 0.5 cm)':'consensus '+f1(w.cons.snow)+' cm (models range '+f1(w.cons.lo)+'–'+f1(w.cons.hi)+' cm)';
+  items.push('<b>'+w.label+' model agreement: <span class="conf '+cls+'">'+lab+'</span></b> — '+w.cons.n+' models, '+snowTxt+', spread '+f1(w.cons.spread)+' cm.');
+ }
+ // 2. ensemble
+ const e=state.ens&&state.ens[town.id];
+ if(!e) items.push('Ensemble snowfall chance: loading…');
+ else if(e.error) items.push('Ensemble snowfall chance: unavailable.');
+ else { const a=e.data.wins.h48, b=e.data.wins.h72, c=e.data.wins.d7;
+  items.push('<b>Ensemble chance of ≥1 cm snow:</b> '+pct(a.ge1)+' in 48 h, '+pct(b.ge1)+' in 72 h, '+pct(c.ge1)+' in 7 days · <b>≥5 cm:</b> '+pct(b.ge5)+' in 72 h, '+pct(c.ge5)+' in 7 days ('+b.n+' members).'); }
+ // 3. stations vs model
+ const S=state.stn;
+ if(!S||!m) items.push('Ground stations vs model: loading…');
+ else if(m.error) items.push('Ground stations vs model: model current temperature unavailable.');
+ else { const s=S[nearestId()]; const mt=m.data.current?m.data.current.temperature_2m:null;
+  if(!s||s.error||s.missing||!isNum(s.temp)||!isNum(mt)) items.push('Ground stations vs model: nearest station reading unavailable.');
+  else { const d=s.temp-mt; const word=Math.abs(d)<1?'close to the model':(d>0?'warmer than the model':'colder than the model');
+   items.push('<b>Live stations:</b> '+esc(s.name)+' reads '+f1(s.temp)+' °C ('+esc(fmtLocal(s.time))+'), '+word+' estimate of '+f1(mt)+' °C for '+esc(town.name)+' ('+(d>0?'+':'')+d.toFixed(1)+' °C).'); } }
+ // 4. season
+ const a=state.arch&&state.arch[town.id];
+ if(!a) items.push('Season so far: loading…');
+ else if(a.error) items.push('Season so far: history unavailable.');
+ else { const c=a.data.cur;
+  const cmp=(x,ref)=>{ if(!isNum(x)||!isNum(ref)) return 'n/a'; if(ref===0) return x===0?'the same':'above'; const p=(x-ref)/ref*100; return Math.abs(p)<10?'close to ('+(p>0?'+':'')+Math.round(p)+'%)':Math.abs(Math.round(p))+'% '+(p>0?'above':'below'); };
+  let t='<b>Season so far (Nov 1 → '+esc(c.end)+'):</b> '+f1(c.snow)+' cm snowfall, '+cmp(c.snow,a.data.baseSnow)+' the '+a.data.base.length+'-winter average ('+f1(a.data.baseSnow)+' cm)';
+  if(isNum(a.data.ensoSnow)) t+=', and '+cmp(c.snow,a.data.ensoSnow)+' the average of the strong El Niño winters 2015–16 and 2023–24 ('+f1(a.data.ensoSnow)+' cm)';
+  t+='. Mean temp '+f1(c.tmean)+' °C vs '+f1(a.data.baseT)+' °C average.';
+  t+=' NOAA CPC: El Niño Advisory, Sep–Nov 2026 ONI +2.73.';
+  items.push(t); }
+ el.innerHTML='<p class="note" style="margin-top:0">'+esc(town.name)+' · worked out from the live data below</p><ul class="sig">'+items.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
+ '<p class="note">Agreement rule: High = snowfall spread ≤2 cm or ≤30% of the consensus; Moderate = spread ≤5 cm or ≤60%; otherwise Low (needs at least 3 models).</p>';
+}
+function renderAll(){ renderSummary(); renderModels(); renderEns(); renderStn(); renderSeason(); }
+
+let run=0;
+async function loadAll(){
+ const my=++run; $('#upd').textContent='Loading live data…';
+ state.models={}; state.ens={}; state.arch={}; state.seas={}; state.stn=null; renderAll();
+ const jobs=[];
+ for(const t of TOWNS){
+  jobs.push(J(urlModels(t)).then(j=>{state.models[t.id]={data:procModels(j)};},e=>{state.models[t.id]={error:e.message||'failed'};}).then(()=>{if(my===run){renderModels();renderSummary();renderStn();}}));
+  jobs.push(J(urlEns(t)).then(j=>{state.ens[t.id]={data:procEns(j)};},e=>{state.ens[t.id]={error:e.message||'failed'};}).then(()=>{if(my===run){renderEns();renderSummary();}}));
+  jobs.push(J(urlArchive(t)).then(j=>{state.arch[t.id]={data:procArchive(j)};},e=>{state.arch[t.id]={error:e.message||'failed'};}).then(()=>{if(my===run){renderSeason();renderSummary();}}));
+  jobs.push(J(urlSeasonal(t)).then(j=>{state.seas[t.id]={data:j};},e=>{state.seas[t.id]={error:e.message||'failed'};}).then(()=>{if(my===run){renderSeason();}}));
+ }
+ const stn={};
+ for(const st of STATIONS) jobs.push(J(urlStation(st.id)).then(j=>{stn[st.id]=procStation(st,j);},e=>{stn[st.id]={id:st.id,error:e.message||'failed'};}));
+ await Promise.all(jobs);
+ if(my!==run) return;
+ state.stn=stn; renderAll();
+ $('#upd').textContent='Updated '+new Date().toLocaleString('en-CA',{timeZone:'America/Edmonton',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' MT';
+}
+renderTabs(); loadAll();
+window.FORECAST_LAB={urls:{models:urlModels,ens:urlEns,station:urlStation,archive:urlArchive,seasonal:urlSeasonal},state,TOWNS};
+})();
+</script>
+</body></html>
